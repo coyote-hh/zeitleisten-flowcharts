@@ -2,6 +2,7 @@
 (function (g) {
   "use strict";
   var W = 380;
+  var MID = { gray: "#888780", purple: "#7F77DD", teal: "#1D9E75", coral: "#D85A30", pink: "#D4537E", blue: "#378ADD", amber: "#BA7517", green: "#639922", red: "#E24B4A" };
   var COLORS = ["gray", "purple", "teal", "coral", "pink", "blue", "amber", "green", "red"];
   var MARKER = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>';
 
@@ -115,6 +116,17 @@
       spec.desc || items.map(function (i) { return i.title; }).join(" → "));
   }
 
+  function bar(ramp, x0, x1, y, gradual) {
+    var w = x1 - x0;
+    if (!gradual) return '<g class="c-' + ramp + '"><rect x="' + f1(x0) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="12" rx="3" stroke-width="0.5"/></g>';
+    if (w < 24) return '<g class="c-' + ramp + '"><rect x="' + f1(x0) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="12" rx="3" stroke-width="0.5" stroke-dasharray="2 2" style="fill-opacity:.5"/></g>';
+    var out = '<g class="c-' + ramp + '">';
+    [0.25, 0.5, 0.75].forEach(function (o, i) {
+      out += '<rect x="' + f1(x0 + i * 4) + '" y="' + f1(y) + '" width="3" height="12" style="fill:' + (MID[ramp] || MID.gray) + ';fill-opacity:' + o + ';stroke:none"/>';
+    });
+    return out + '<rect x="' + f1(x0 + 12) + '" y="' + f1(y) + '" width="' + f1(w - 12) + '" height="12" rx="3" stroke-width="0.5"/></g>';
+  }
+
   function gantt(spec) {
     var color = colorFn(spec), phases = spec.phases || [], miles = spec.milestones || [], vals = [];
     phases.forEach(function (p) { vals.push(parseDate(p.start), parseDate(p.end)); });
@@ -123,7 +135,7 @@
     var step = niceStep(span), aLo = lo - span * 0.03, aHi = hi + span * 0.03;
     var L = 24, R = W - 24;
     function X(v) { return L + (v - aLo) / (aHi - aLo) * (R - L); }
-    var parts = [], y = 20;
+    var parts = [], y = 20, anyGradual = false;
     phases.forEach(function (p) {
       var s = parseDate(p.start), e = parseDate(p.end), when = p.when;
       if (when == null) { var a = yearOf(p.start), b = yearOf(p.end); when = a === b ? a : a + "–" + b; }
@@ -131,8 +143,8 @@
       if (x0 + w <= W - 8) parts.push(T(x0, y + 14, text));
       else if (x1 - w >= 8) parts.push(T(x1, y + 14, text, "t", "end"));
       else parts.push(T(8, y + 14, text));
-      parts.push('<g class="c-' + color(p.group) + '"><rect x="' + f1(x0) + '" y="' + f1(y + 22) + '" width="' + f1(x1 - x0) +
-        '" height="12" rx="3" stroke-width="0.5"/></g>');
+      parts.push(bar(color(p.group), x0, x1, y + 22, p.gradual));
+      if (p.gradual) anyGradual = true;
       y += 44;
     });
     var sorted = miles.slice().sort(function (a, b) { return parseDate(a.date) - parseDate(b.date); });
@@ -166,7 +178,13 @@
     });
     y += 10;
     var lg = legend(spec, y);
-    return finish(parts.concat(lg.parts), lg.parts.length ? lg.y + 20 : y, spec.title || "Zeitleiste",
+    if (anyGradual) {
+      var gy = lg.parts.length ? lg.y + 14 : y;
+      lg.parts.push(bar("gray", 20, 44, gy - 6, true));
+      lg.parts.push(T(52, gy, spec.gradual_label || "fließender Übergang (kein einzelner Auslöser)", "ts", "start", true));
+      lg.y = gy + 14;
+    }
+    return finish(parts.concat(lg.parts), (lg.parts.length ? lg.y + 20 : y), spec.title || "Zeitleiste",
       spec.desc || "Phasen und Meilensteine auf einer Zeitachse");
   }
 
@@ -208,6 +226,6 @@
     }
   }
 
-  g.TF = { svg: svg, render: render, version: "1.0.0" };
+  g.TF = { svg: svg, render: render, version: "1.1.0" };
   if (typeof module !== "undefined" && module.exports) module.exports = g.TF;
 })(typeof window !== "undefined" ? window : globalThis);
