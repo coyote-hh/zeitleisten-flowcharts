@@ -266,6 +266,23 @@ def flowchart_ascii(spec):
 
 # ---------- gantt (phases + milestones) ----------
 
+def bar(ramp, x0, x1, y, gradual=False):
+    w = x1 - x0
+    if not gradual:
+        return (f'<g class="c-{ramp}"><rect x="{f1(x0)}" y="{f1(y)}" width="{f1(w)}" '
+                f'height="12" rx="3" stroke-width="0.5"/></g>')
+    if w < 24:
+        return (f'<g class="c-{ramp}"><rect x="{f1(x0)}" y="{f1(y)}" width="{f1(w)}" height="12" '
+                f'rx="3" stroke-width="0.5" stroke-dasharray="2 2" style="fill-opacity:.5"/></g>')
+    mid = RAMPS.get(ramp, RAMPS["gray"])[3]
+    out = f'<g class="c-{ramp}">'
+    for i, o in enumerate([0.25, 0.5, 0.75]):
+        out += (f'<rect x="{f1(x0 + i * 4)}" y="{f1(y)}" width="3" height="12" '
+                f'style="fill:{mid};fill-opacity:{o};stroke:none"/>')
+    return out + (f'<rect x="{f1(x0 + 12)}" y="{f1(y)}" width="{f1(w - 12)}" height="12" '
+                  f'rx="3" stroke-width="0.5"/></g>')
+
+
 def gantt_svg(spec, inline):
     color, groups = group_map(spec)
     phases = spec.get("phases", [])
@@ -286,7 +303,7 @@ def gantt_svg(spec, inline):
     def X(v):
         return L + (v - a_lo) / (a_hi - a_lo) * (R - L)
 
-    parts, y = [], 20.0
+    parts, y, any_gradual = [], 20.0, False
     for p in phases:
         s, e = parse_date(p["start"]), parse_date(p["end"])
         label = p["label"]
@@ -303,9 +320,8 @@ def gantt_svg(spec, inline):
             parts.append(T(x1, y + 14, text, anchor="end"))
         else:
             parts.append(T(8, y + 14, text))
-        ramp = color(p.get("group"))
-        parts.append(f'<g class="c-{ramp}"><rect x="{f1(x0)}" y="{f1(y + 22)}" '
-                     f'width="{f1(x1 - x0)}" height="12" rx="3" stroke-width="0.5"/></g>')
+        parts.append(bar(color(p.get("group")), x0, x1, y + 22, p.get("gradual")))
+        any_gradual = any_gradual or bool(p.get("gradual"))
         y += 44
 
     # milestone lane (stacked so markers never overlap)
@@ -348,6 +364,11 @@ def gantt_svg(spec, inline):
         y += 20 * len(lines) + 8
     y += 10
     leg, y2 = legend_svg(groups, y, inline)
+    if any_gradual:
+        gy = (y2 + 14) if leg else y
+        leg.append(bar("gray", 20, 44, gy - 6, True))
+        leg.append(T(52, gy, spec.get("gradual_label", "fließender Übergang (kein einzelner Auslöser)"), "ts", central=True))
+        y2 = gy + 14
     parts.extend(leg)
     height = (y2 + 20) if leg else y
     return finish(parts, height, spec.get("title", "Zeitleiste"),

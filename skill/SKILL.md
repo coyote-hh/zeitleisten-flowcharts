@@ -27,12 +27,12 @@ show_widget mit genau diesem Gerüst:
 ```html
 <h2 class="sr-only">EIN SATZ, WAS DIE GRAFIK ZEIGT</h2>
 <div id="tf"></div>
-<script src="https://cdn.jsdelivr.net/gh/coyote-hh/zeitleisten-flowcharts@658c1b4/tf.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/coyote-hh/zeitleisten-flowcharts@efb3745/tf.js"></script>
 <script>TF.render('#tf', SPEC)</script>
 ```
 
 `SPEC` ist ein Objekt oder ein Array mehrerer Specs (z. B. Flowchart **und** Zeitleiste
-in einem Widget). Die Versionsangabe `@658c1b4` ist ein fester Commit; nicht auf `@main`
+in einem Widget). Die Versionsangabe `@efb3745` (tf.js 1.1) ist ein fester Commit; nicht auf `@main`
 ändern, sonst können zwischengespeicherte alte Fassungen geladen werden.
 
 ### Als Datei (zum Herunterladen oder Weitergeben)
@@ -78,10 +78,20 @@ mehrere lineare Flowcharts oder ASCII von Hand.
  "groups":{"Studien":"gray","Programm":"purple","Meilenstein":"teal"},
  "phases":[
   {"label":"UHCA-Studien","start":1988,"end":1994,"group":"Studien"},
-  {"label":"A380-Programm","start":"2000-12","end":"2005-04","group":"Programm"}],
+  {"label":"A380-Programm","start":"2000-12","end":"2005-04","group":"Programm"},
+  {"label":"Wende","start":"1942-11","end":"1943-07","group":"Wende","gradual":true}],
  "milestones":[
   {"label":"Erstflug","date":"2005-04-27","when":"27.04.2005","group":"Meilenstein"}]}
 ```
+**Regel: Jede Phase braucht einen Auslöser.** Für jede Phase einen Meilenstein auf
+(oder sehr nahe an) ihrem Startdatum setzen, der erklärt, warum hier eine neue Phase
+beginnt. Den Auslöser ehrlich wählen (das auslösende Ereignis, nicht die spätere Reaktion
+darauf). Gibt es kein einzelnes auslösendes Ereignis, weil der Übergang fließend ist, **keinen
+Meilenstein erfinden**, sondern die Phase mit `"gradual": true` markieren: Ihr Balken beginnt
+dann mit einem abgestuften Einlauf, und die Legende erklärt das Zeichen automatisch.
+Ereignisse innerhalb einer fließenden Phase dürfen trotzdem als Meilensteine erscheinen.
+Vor dem Zeichnen prüfen: Phase ohne Auslöser und ohne `gradual` = Fehler, nachbessern.
+
 Die Jahresangabe hinter dem Phasennamen wird automatisch ergänzt; mit `"when":"…"`
 überschreiben oder mit `"when":""` weglassen. Meilensteine erscheinen als nummerierte
 Marker auf der Achse, die nicht überlappen, und darunter als Liste.
