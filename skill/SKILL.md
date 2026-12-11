@@ -79,7 +79,7 @@ mehrere lineare Flowcharts oder ASCII von Hand.
  "phases":[
   {"label":"UHCA-Studien","start":1988,"end":1994,"group":"Studien"},
   {"label":"A380-Programm","start":"2000-12","end":"2005-04","group":"Programm"},
-  {"label":"Wende","start":"1942-11","end":"1943-07","group":"Wende","gradual":true}],
+  {"label":"Erprobung","start":"2005-04","end":"2007-10","group":"Programm","gradual":true}],
  "milestones":[
   {"label":"Erstflug","date":"2005-04-27","when":"27.04.2005","group":"Meilenstein"}]}
 ```
